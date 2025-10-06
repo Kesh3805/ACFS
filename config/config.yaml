@@ -1,0 +1,118 @@
+# ACFS Configuration File
+
+# Model configurations
+models:
+  image:
+    vit:
+      name: "google/vit-base-patch16-224"
+      num_labels: 2
+      checkpoint_path: "models/vit_finetuned.pth"
+    deit:
+      name: "facebook/deit-small-patch16-224"
+      num_labels: 2
+      checkpoint_path: "models/deit_finetuned.pth"
+  
+  text:
+    roberta:
+      name: "roberta-base"
+      num_labels: 2
+      checkpoint_path: "models/roberta_finetuned.pth"
+    deberta:
+      name: "microsoft/deberta-base"
+      num_labels: 2
+      checkpoint_path: "models/deberta_finetuned.pth"
+
+# Training configurations
+training:
+  image:
+    batch_size: 32
+    learning_rate: 2.0e-5
+    epochs: 10
+    weight_decay: 0.01
+    warmup_steps: 500
+    image_size: 224
+  
+  text:
+    batch_size: 16
+    learning_rate: 2.0e-5
+    epochs: 5
+    max_length: 512
+    weight_decay: 0.01
+    warmup_steps: 500
+
+# Forensic analysis settings
+forensics:
+  image:
+    ela_quality: 95
+    ela_scale: 10
+    exif_fields:
+      - "Make"
+      - "Model"
+      - "Software"
+      - "DateTime"
+      - "DateTimeOriginal"
+  
+  text:
+    perplexity_model: "gpt2"
+    min_words: 10
+    stylometry:
+      - "avg_word_length"
+      - "avg_sentence_length"
+      - "lexical_diversity"
+
+# Fusion layer settings
+fusion:
+  method: "calibrated_average"
+  weights:
+    model_primary: 0.4
+    model_secondary: 0.3
+    forensic_checks: 0.3
+  confidence_threshold: 0.7
+
+# Explainability settings
+explainability:
+  image:
+    method: "gradcam"  # Options: gradcam, attention_rollout
+    target_layer: "blocks.11.norm1"
+  
+  text:
+    method: "integrated_gradients"  # Options: integrated_gradients, shap
+    n_steps: 50
+    top_k_tokens: 20
+
+# Reporting settings
+reporting:
+  template: "forensic_report_v1"
+  include_visualizations: true
+  include_metadata: true
+  include_hashes: true
+  output_dir: "reports"
+
+# API settings
+api:
+  host: "0.0.0.0"
+  port: 8000
+  cors_origins:
+    - "http://localhost:8501"
+    - "http://127.0.0.1:8501"
+  max_file_size_mb: 10
+  upload_dir: "uploads"
+
+# Streamlit settings
+streamlit:
+  title: "AI Content Forensics Suite"
+  port: 8501
+  theme: "light"
+
+# Reproducibility settings
+reproducibility:
+  seed: 42
+  enable_hashing: true
+  dvc_remote: "s3://acfs-datasets"
+  model_hash_algorithm: "sha256"
+
+# Logging
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "logs/acfs.log"

@@ -1,0 +1,44 @@
+# Development Dependencies for ACFS
+# Install with: pip install -r requirements-dev.txt
+
+# Testing
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+pytest-cov>=4.1.0
+pytest-mock>=3.11.0
+httpx>=0.24.0
+
+# Code Quality
+black>=23.0.0
+flake8>=6.0.0
+mypy>=1.4.0
+isort>=5.12.0
+pylint>=2.17.0
+
+# Pre-commit hooks
+pre-commit>=3.3.0
+
+# Documentation
+sphinx>=7.0.0
+sphinx-rtd-theme>=1.2.0
+sphinx-autodoc-typehints>=1.23.0
+
+# Jupyter (for experimentation)
+jupyter>=1.0.0
+ipykernel>=6.24.0
+notebook>=6.5.4
+
+# Profiling and debugging
+memory-profiler>=0.61.0
+line-profiler>=4.0.0
+py-spy>=0.3.14
+
+# Type stubs
+types-PyYAML>=6.0.0
+types-requests>=2.31.0
+types-Pillow>=10.0.0
+
+# Additional testing tools
+faker>=18.13.0  # For generating test data
+hypothesis>=6.82.0  # Property-based testing
+locust>=2.15.0  # Load testing

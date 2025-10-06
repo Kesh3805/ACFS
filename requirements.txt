@@ -1,0 +1,65 @@
+# Core ML/DL frameworks
+torch>=2.0.0
+torchvision>=0.15.0
+transformers>=4.30.0
+timm>=0.9.0
+accelerate>=0.20.0
+
+# Explainability
+captum>=0.6.0
+shap>=0.42.0
+grad-cam>=1.4.0
+
+# Image processing and forensics
+opencv-python>=4.8.0
+Pillow>=10.0.0
+ExifRead>=3.0.0
+scikit-image>=0.21.0
+
+# Text processing
+python-docx>=0.8.11
+PyPDF2>=3.0.0
+nltk>=3.8.0
+textstat>=0.7.3
+
+# Backend
+fastapi>=0.100.0
+uvicorn[standard]>=0.23.0
+python-multipart>=0.0.6
+pydantic>=2.0.0
+pydantic-settings>=2.0.0
+
+# Frontend
+streamlit>=1.25.0
+plotly>=5.15.0
+matplotlib>=3.7.0
+seaborn>=0.12.0
+
+# Reporting
+reportlab>=4.0.0
+
+# Utilities
+numpy>=1.24.0
+pandas>=2.0.0
+scipy>=1.11.0
+requests>=2.31.0
+aiohttp>=3.8.0
+
+# Reproducibility
+dvc>=3.0.0
+dvc-s3>=3.0.0
+
+# Testing
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+httpx>=0.24.0
+
+# Development
+black>=23.0.0
+flake8>=6.0.0
+mypy>=1.4.0
+pre-commit>=3.3.0
+
+# Database (optional)
+sqlalchemy>=2.0.0
+alembic>=1.11.0

@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  acfs-backend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: acfs-backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ../models:/app/models
+      - ../data:/app/data
+      - ../reports:/app/reports
+      - ../uploads:/app/uploads
+      - ../logs:/app/logs
+    environment:
+      - PYTHONUNBUFFERED=1
+    command: uvicorn backend.main:app --host 0.0.0.0 --port 8000
+    networks:
+      - acfs-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  acfs-frontend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: acfs-frontend
+    ports:
+      - "8501:8501"
+    depends_on:
+      - acfs-backend
+    environment:
+      - PYTHONUNBUFFERED=1
+    command: streamlit run frontend/app.py --server.port 8501 --server.address 0.0.0.0
+    networks:
+      - acfs-network
+
+networks:
+  acfs-network:
+    driver: bridge
+
+volumes:
+  models-data:
+  reports-data:
+  uploads-data:
