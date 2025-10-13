@@ -13,22 +13,26 @@ from pytorch_grad_cam.utils.image import show_cam_on_image
 class ImageExplainer:
     """Explainability tools for image detection models"""
     
-    def __init__(self, model, target_layer=None):
+    def __init__(self, model=None, target_layer=None):
         """
         Initialize image explainer
         
         Args:
-            model: PyTorch model
+            model: PyTorch model (optional - can be set later)
             target_layer: Target layer for Grad-CAM (if None, uses last conv layer)
         """
         self.model = model
-        self.device = next(model.parameters()).device
+        self.device = None
+        self.target_layer = None
         
-        # Set target layer
-        if target_layer is None:
-            self.target_layer = self._get_last_conv_layer()
-        else:
-            self.target_layer = target_layer
+        if model is not None:
+            self.device = next(model.parameters()).device
+            
+            # Set target layer
+            if target_layer is None:
+                self.target_layer = self._get_last_conv_layer()
+            else:
+                self.target_layer = target_layer
     
     def _get_last_conv_layer(self):
         """Get the last convolutional layer"""
@@ -196,24 +200,70 @@ class ImageExplainer:
     
     def explain(
         self,
-        input_tensor: torch.Tensor,
-        original_image: np.ndarray,
+        input_tensor: Optional[torch.Tensor] = None,
+        original_image: Optional[np.ndarray] = None,
+        model=None,
+        image=None,
         method: str = 'gradcam'
     ) -> Dict[str, np.ndarray]:
         """
         Generate explanation visualization
         
         Args:
-            input_tensor: Preprocessed input tensor
-            original_image: Original image as numpy array
+            input_tensor: Preprocessed input tensor (optional if image provided)
+            original_image: Original image as numpy array (optional if image provided)
+            model: PyTorch model (optional - uses self.model if not provided)
+            image: PIL Image (alternative to input_tensor/original_image)
             method: Explanation method ('gradcam' or 'attention_rollout')
         
         Returns:
             Dictionary with explanation visualizations
         """
-        if method.lower() == 'gradcam':
-            return self.generate_gradcam(input_tensor, original_image)
-        elif method.lower() == 'attention_rollout':
-            return self.generate_attention_rollout(input_tensor, original_image)
-        else:
-            raise ValueError(f"Unknown method: {method}")
+        # Set model if provided
+        if model is not None:
+            original_model = self.model
+            self.model = model
+            self.device = next(model.parameters()).device
+            # Get target layer
+            if self.target_layer is None:
+                self.target_layer = self._get_last_conv_layer()
+        
+        try:
+            # Handle PIL Image input
+            if image is not None:
+                from PIL import Image
+                # Convert PIL image to numpy array
+                if isinstance(image, Image.Image):
+                    original_image = np.array(image.convert('RGB')).astype(np.float32) / 255.0
+                    # Resize to expected input size
+                    original_image = cv2.resize(original_image, (224, 224))
+                    
+                    # Create input tensor
+                    from torchvision import transforms
+                    transform = transforms.Compose([
+                        transforms.Resize((224, 224)),
+                        transforms.ToTensor(),
+                        transforms.Normalize(mean=[0.5, 0.5, 0.5], std=[0.5, 0.5, 0.5])
+                    ])
+                    input_tensor = transform(image).unsqueeze(0).to(self.device)
+            
+            # Validate inputs
+            if input_tensor is None or original_image is None:
+                raise ValueError("Must provide either (input_tensor and original_image) or image")
+            
+            # Generate explanation
+            if method.lower() == 'gradcam':
+                result = self.generate_gradcam(input_tensor, original_image)
+            elif method.lower() == 'attention_rollout':
+                result = self.generate_attention_rollout(input_tensor, original_image)
+            else:
+                raise ValueError(f"Unknown method: {method}")
+        
+        finally:
+            # Restore original model if it was temporarily changed
+            if model is not None:
+                self.model = original_model
+                if original_model is not None:
+                    self.device = next(original_model.parameters()).device
+        
+        return result

@@ -11,17 +11,20 @@ import shap
 class TextExplainer:
     """Explainability tools for text detection models"""
     
-    def __init__(self, model, tokenizer):
+    def __init__(self, model=None, tokenizer=None):
         """
         Initialize text explainer
         
         Args:
-            model: PyTorch model
-            tokenizer: HuggingFace tokenizer
+            model: PyTorch model (optional - can be set later)
+            tokenizer: HuggingFace tokenizer (optional - can be set later)
         """
         self.model = model
         self.tokenizer = tokenizer
-        self.device = next(model.parameters()).device
+        self.device = None
+        
+        if model is not None:
+            self.device = next(model.parameters()).device
     
     def integrated_gradients(
         self,
@@ -184,6 +187,8 @@ class TextExplainer:
     def explain(
         self,
         text: str,
+        model=None,
+        tokenizer=None,
         method: str = 'integrated_gradients',
         top_k: int = 20
     ) -> Dict[str, any]:
@@ -192,15 +197,36 @@ class TextExplainer:
         
         Args:
             text: Input text
+            model: PyTorch model (optional - uses self.model if not provided)
+            tokenizer: HuggingFace tokenizer (optional - uses self.tokenizer if not provided)
             method: Explanation method ('integrated_gradients' or 'shap')
             top_k: Number of top tokens to return
         
         Returns:
             Dictionary with explanation
         """
-        if method.lower() == 'integrated_gradients':
-            return self.integrated_gradients(text, top_k=top_k)
-        elif method.lower() == 'shap':
-            return self.shap_analysis(text, top_k=top_k)
-        else:
-            raise ValueError(f"Unknown method: {method}")
+        # Temporarily set model and tokenizer if provided
+        original_model = self.model
+        original_tokenizer = self.tokenizer
+        
+        if model is not None:
+            self.model = model
+            self.device = next(model.parameters()).device
+        if tokenizer is not None:
+            self.tokenizer = tokenizer
+        
+        try:
+            if method.lower() == 'integrated_gradients':
+                result = self.integrated_gradients(text, top_k=top_k)
+            elif method.lower() == 'shap':
+                result = self.shap_analysis(text, top_k=top_k)
+            else:
+                raise ValueError(f"Unknown method: {method}")
+        finally:
+            # Restore original model and tokenizer
+            self.model = original_model
+            self.tokenizer = original_tokenizer
+            if original_model is not None:
+                self.device = next(original_model.parameters()).device
+        
+        return result

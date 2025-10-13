@@ -59,16 +59,27 @@ class RoBERTaDetector(TextDetectionModel):
                 num_labels=self.num_labels
             )
             
-            # Load fine-tuned weights if available
+            # Load fine-tuned weights if available (optional)
             if self.checkpoint_path:
-                checkpoint = torch.load(self.checkpoint_path, map_location=self.device)
-                self.model.load_state_dict(checkpoint['model_state_dict'])
+                try:
+                    import os
+                    if os.path.exists(self.checkpoint_path):
+                        checkpoint = torch.load(self.checkpoint_path, map_location=self.device)
+                        self.model.load_state_dict(checkpoint['model_state_dict'])
+                        print(f"✅ Loaded fine-tuned RoBERTa weights from {self.checkpoint_path}")
+                    else:
+                        print(f"⚠️ Fine-tuned weights not found at {self.checkpoint_path}")
+                        print(f"   Using pre-trained RoBERTa (may have lower accuracy)")
+                except Exception as e:
+                    print(f"⚠️ Could not load fine-tuned weights: {e}")
+                    print(f"   Using pre-trained RoBERTa")
             
             self.model.to(self.device)
             self.model.eval()
+            print(f"✅ RoBERTa model loaded successfully")
             
         except Exception as e:
-            print(f"Error loading RoBERTa model: {e}")
+            print(f"❌ Error loading RoBERTa model: {e}")
             raise
     
     def predict(self, text: str, max_length: int = 512) -> Dict[str, float]:
@@ -118,16 +129,27 @@ class DeBERTaDetector(TextDetectionModel):
                 num_labels=self.num_labels
             )
             
-            # Load fine-tuned weights if available
+            # Load fine-tuned weights if available (optional)
             if self.checkpoint_path:
-                checkpoint = torch.load(self.checkpoint_path, map_location=self.device)
-                self.model.load_state_dict(checkpoint['model_state_dict'])
+                try:
+                    import os
+                    if os.path.exists(self.checkpoint_path):
+                        checkpoint = torch.load(self.checkpoint_path, map_location=self.device)
+                        self.model.load_state_dict(checkpoint['model_state_dict'])
+                        print(f"✅ Loaded fine-tuned DeBERTa weights from {self.checkpoint_path}")
+                    else:
+                        print(f"⚠️ Fine-tuned weights not found at {self.checkpoint_path}")
+                        print(f"   Using pre-trained DeBERTa (may have lower accuracy)")
+                except Exception as e:
+                    print(f"⚠️ Could not load fine-tuned weights: {e}")
+                    print(f"   Using pre-trained DeBERTa")
             
             self.model.to(self.device)
             self.model.eval()
+            print(f"✅ DeBERTa model loaded successfully")
             
         except Exception as e:
-            print(f"Error loading DeBERTa model: {e}")
+            print(f"❌ Error loading DeBERTa model: {e}")
             raise
     
     def predict(self, text: str, max_length: int = 512) -> Dict[str, float]:

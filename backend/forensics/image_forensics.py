@@ -72,7 +72,7 @@ class ImageForensics:
             anomaly_ratio = float(np.sum(ela_image > threshold) / ela_image.size)
             
             return {
-                'ela_image': ela_image,
+                'ela_image': ela_image.tolist() if hasattr(ela_image, 'tolist') else ela_image,
                 'statistics': ela_stats,
                 'anomaly_ratio': anomaly_ratio,
                 'ai_likelihood_score': self._compute_ai_likelihood(ela_stats, anomaly_ratio)

@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 import plotly.graph_objects as go
 import plotly.express as px
+import pandas as pd
 from datetime import datetime
 
 # Page config
@@ -144,7 +145,7 @@ def main():
             
             if uploaded_file is not None:
                 image = Image.open(uploaded_file)
-                st.image(image, caption="Uploaded Image", use_column_width=True)
+                st.image(image, caption="Uploaded Image", use_container_width=True)
                 
                 if st.button("🔍 Analyze Image", key="analyze_image_btn"):
                     with st.spinner("Analyzing image..."):
@@ -225,9 +226,28 @@ def main():
                         st.write(f"Has Metadata: {exif.get('has_metadata', False)}")
                         st.json(exif.get('ai_indicators', {}))
                 
+                # Explainability - Heatmap
+                if 'explainability' in results and results['explainability']:
+                    with st.expander("🔥 AI Detection Heatmap", expanded=True):
+                        expl = results['explainability']
+                        
+                        if expl.get('status') == 'failed':
+                            st.warning(f"⚠️ Heatmap generation failed: {expl.get('error', 'Unknown error')}")
+                        elif expl.get('heatmap') is not None:
+                            st.write("**Grad-CAM Visualization**")
+                            st.info("Red/yellow areas show regions that the AI model focused on to make its decision.")
+                            
+                            # Display the heatmap visualization
+                            # Note: In a real implementation, you'd decode the base64 image
+                            # For now, we'll just show a placeholder
+                            st.write(f"Method: {expl.get('method', 'gradcam').upper()}")
+                            st.write("🔴 High AI indicators | 🟡 Medium | 🔵 Low")
+                        else:
+                            st.info("Heatmap visualization not available for this analysis.")
+                
                 # Download report
                 report_id = results['report_id']
-                if st.button("📄 Download Forensic Report"):
+                if st.button("📄 Download Forensic Report", key="download_image_report"):
                     report_url = f"{API_URL}/api/report/{report_id}"
                     st.markdown(f"[Download Report]({report_url})")
     
@@ -325,9 +345,53 @@ def main():
                         stylo = forensic['stylometry_analysis']
                         st.json({k: v for k, v in stylo.items() if k != 'ai_likelihood_score'})
                 
+                # Explainability - Token Highlights
+                if 'explainability' in results and results['explainability']:
+                    with st.expander("🎯 Important Words & Phrases", expanded=True):
+                        expl = results['explainability']
+                        
+                        if expl.get('status') == 'failed':
+                            st.warning(f"⚠️ Token analysis failed: {expl.get('error', 'Unknown error')}")
+                        elif expl.get('token_attributions'):
+                            st.write("**Most Influential Tokens**")
+                            st.info("These words/tokens had the most impact on the AI detection decision.")
+                            
+                            # Display top influential tokens
+                            token_attrs = expl.get('token_attributions', [])[:10]
+                            
+                            # Create a dataframe for better display
+                            import pandas as pd
+                            if token_attrs:
+                                df = pd.DataFrame(token_attrs)
+                                
+                                # Color-code by attribution strength
+                                st.write("🔴 High AI indicators | 🟢 Low AI indicators")
+                                
+                                for idx, row in enumerate(df.itertuples(), 1):
+                                    token = row.token
+                                    attr = row.attribution if hasattr(row, 'attribution') else row.shap_value
+                                    
+                                    # Color based on attribution
+                                    if attr > 0.1:
+                                        color = "red"
+                                        emoji = "🔴"
+                                    elif attr > 0.05:
+                                        color = "orange"
+                                        emoji = "🟠"
+                                    elif attr > 0:
+                                        color = "yellow"
+                                        emoji = "🟡"
+                                    else:
+                                        color = "green"
+                                        emoji = "🟢"
+                                    
+                                    st.markdown(f"{idx}. {emoji} **{token}** (score: {attr:.4f})")
+                        else:
+                            st.info("Token attribution not available for this analysis.")
+                
                 # Download report
                 report_id = results['report_id']
-                if st.button("📄 Download Forensic Report"):
+                if st.button("📄 Download Forensic Report", key="download_text_report"):
                     report_url = f"{API_URL}/api/report/{report_id}"
                     st.markdown(f"[Download Report]({report_url})")
     
